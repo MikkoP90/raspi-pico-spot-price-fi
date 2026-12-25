@@ -15,6 +15,9 @@ right now, and keeps doing so unattended from power-on.
 | Price resolution | 15 minutes |
 | Price source | Two APIs: spot-hinta.fi as primary, porssisahko.net as fallback |
 | Scope | A reliable display only |
+| Retailer margin | 0.5 c/kWh, VAT included |
+| Transfer fee | 3.09 c/kWh, VAT included, same price all day and all year |
+| Price area | Finland only |
 
 Out of scope for now: upcoming prices, cheapest-hour hints, relay control, a web
 settings page.
@@ -73,8 +76,8 @@ total = spot_incl_vat + margin + transfer_fee + electricity_tax     (all c/kWh)
 
 | Setting | Default | Note |
 |---|---|---|
-| `margin` | 0.5 | From the README. Confirm whether it includes VAT |
-| `transfer_fee` | 3.09 | From the README. Confirm the current figure and VAT |
+| `margin` | 0.5 | VAT included |
+| `transfer_fee` | 3.09 | VAT included, flat rate |
 | `electricity_tax` | 2.917875 | 2.325 before VAT, 25.5 % VAT, from 1 April 2026 ([Caruna](https://caruna.fi/en/news/strategic-stockpile-fee-included-electricity-tax-will-increase-1-april-2026)) |
 
 The README's tax value, 2.79372 c/kWh, is an older rate with 24 % VAT.
@@ -142,9 +145,13 @@ expires 15 minutes after it was fetched.
 
 Milestones 3 to 5 need the physical board.
 
-## Open questions
+## Open items
 
-- Are the margin and transfer fee above current, and do they include VAT?
-- Does the transfer fee differ between day and night, or by season? This plan
-  assumes one flat rate.
-- Is the price area Finland only? This plan assumes so.
+No decisions are waiting. What remains is to check these against live API
+responses (milestone 1):
+
+- The units, VAT treatment and field names of both APIs.
+- How negative prices are taxed.
+- That spot-hinta.fi `/JustNow` returns the 15-minute price for Finland by
+  default, or which parameters ask for it.
+- The usage limits of both services.
