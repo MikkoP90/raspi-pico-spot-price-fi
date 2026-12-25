@@ -21,6 +21,14 @@ class Board:
         self.connects = 0
         self.requests = 0
         self.shown = None
+        self.flash = {}
+
+    # flash
+    def load(self):
+        return dict(self.flash)
+
+    def save(self, prices):
+        self.flash = dict(prices)
 
     # display
     def refresh(self, segments):
@@ -75,7 +83,7 @@ def iso(seconds):
 
 
 def make(board):
-    return App(CONFIG, WIFI, board, board, board.get, board, lambda: None)
+    return App(CONFIG, WIFI, board, board, board.get, board, lambda: None, board)
 
 
 def run(app, board, seconds, step=1):
@@ -152,3 +160,24 @@ def test_unexpected_error_does_not_stop_the_loop():
     assert board.shown == to_segments("Err ")
     assert board.connects == 1  # it waits before trying again
     assert not board.radio
+
+
+def test_stored_prices_are_used_after_a_power_cut_when_the_apis_are_down():
+    board = Board()
+    run(make(board), board, 5)
+
+    board.web = False
+    board.shown = None
+    app = make(board)  # a restart: only the flash is left
+    run(app, board, 5)
+    assert board.shown == to_segments("11.51")
+
+
+def test_stored_prices_are_not_used_before_the_clock_is_set():
+    board = Board()
+    run(make(board), board, 5)
+
+    board.router = False
+    app = make(board)
+    run(app, board, 40)
+    assert board.shown == to_segments("Err ")

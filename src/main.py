@@ -3,13 +3,14 @@
 from formatting import ERROR, STARTING, format_price, to_segments
 from prices import fetch_prices, to_epoch
 from schedule import PriceSchedule
+from store import Store
 from tariff import total_price
 
 CONNECT_TIMEOUT = 30
 
 
 class App:
-    def __init__(self, config, wifi, display, wlan, get, clock, feed):
+    def __init__(self, config, wifi, display, wlan, get, clock, feed, store):
         """clock has mono(), now() and sync(). See BoardClock."""
         self.config = config
         self.wifi = wifi
@@ -18,7 +19,9 @@ class App:
         self.get = get
         self.clock = clock
         self.feed = feed
+        self.store = store
         self.schedule = PriceSchedule()
+        self.schedule.prices = store.load()  # usable once the clock is set
         self.synced = False
         self.connect_started = None  # None while Wi-Fi is off
         self.tried = False
@@ -82,6 +85,8 @@ class App:
         self.tried = True
         self.schedule.succeeded(prices, self.clock.mono(), self.clock.now())
         self._disconnect()
+        if not self.schedule.failures:
+            self.store.save(self.schedule.prices)
         print("got", len(prices), "prices")
 
     def _text(self):
@@ -134,7 +139,9 @@ def main():
     wlan = network.WLAN(network.STA_IF)
     # 8388 ms is the longest the RP2040 watchdog allows.
     feed = WDT(timeout=8388).feed if getattr(config, "WATCHDOG", True) else lambda: None
-    app = App(config, wifi_access, Display(), wlan, requests.get, BoardClock(), feed)
+    app = App(
+        config, wifi_access, Display(), wlan, requests.get, BoardClock(), feed, Store()
+    )
     while True:
         app.step()
 

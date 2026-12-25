@@ -35,6 +35,8 @@ src/
   wifi_access.example.py  template; copy to wifi_access.py (git-ignored)
   display.py         8-segment driver
   formatting.py      price to display digits
+  schedule.py        when to fetch, which price is current
+  store.py           price list on flash
   prices.py          the two API clients
   tariff.py          price calculation
 tests/               run on a computer with Python, no board needed
@@ -79,8 +81,10 @@ Both cover up to the end of the next day, once its prices are published.
 4. If connecting or fetching fails, switch Wi-Fi off and retry after 1, 2, 4 and
    so on minutes, up to an hour. The stored list stays in use.
 
-The list is kept in memory only. After a power cut the device needs Wi-Fi again,
-which it needs for the time anyway.
+The list is also saved to `prices.json` on flash after each fetch and read at
+start-up. After a power cut the board does not know the time, so it needs Wi-Fi
+once before it can use the list. If the price APIs are down then, the stored
+prices are used.
 
 A request blocks the loop, so each one needs a timeout. A hardware watchdog
 restarts the board if the loop hangs. The RP2040 watchdog allows about 8 seconds
