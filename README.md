@@ -3,8 +3,8 @@
 Shows the current total price of electricity in Finland, in c/kWh, on a
 Raspberry Pi Pico W with a Waveshare Pico-8SEG-LED display.
 
-**Status:** being rebuilt according to [docs/PLAN.md](docs/PLAN.md). The new code
-does not drive the device yet.
+**Status:** the code in `src/` is written and tested on a computer, but **has not
+yet run on a board**. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Layout
 
@@ -25,10 +25,24 @@ ruff check .
 pytest
 ```
 
-## Settings
+## Install on the Pico W
 
-Copy `src/config.example.py` to `src/config.py` and fill in your Wi-Fi details
-and prices.
+1. Put MicroPython for the **Pico W** on the board
+   ([instructions](https://projects.raspberrypi.org/en/projects/get-started-pico-w/2)).
+2. Copy `src/config.example.py` to `src/config.py` and fill in your Wi-Fi details
+   and prices. While testing, set `WATCHDOG = False`.
+3. Copy the files to the board and restart it:
+
+   ```sh
+   pip install mpremote
+   mpremote cp src/*.py :
+   mpremote reset
+   ```
+
+The display shows `----` while starting, then the total price in c/kWh. `Err`
+means there is no current price. To see the log, run `mpremote` and press Ctrl-D.
+
+When it works, set `WATCHDOG = True` and copy `config.py` again.
 
 ## Hardware
 
