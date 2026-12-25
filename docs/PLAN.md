@@ -1,6 +1,6 @@
 # Project plan: spot price display on Pico W
 
-Status: proposed, 25 December 2026. Only the repository skeleton and the price calculation are in place.
+Status: proposed, 25 December 2026. See the state of each milestone below.
 
 ## Goal
 
@@ -147,6 +147,17 @@ expires 15 minutes after it was fetched.
 | 6 | Update the README with setup steps; remove `mp-code-samples` and the two old scripts | A new user can get from a blank Pico W to a working display with the README alone |
 
 Milestones 3 to 5 need the physical board.
+
+### State
+
+| # | State |
+|---|---|
+| 1 | Not done: no live response has been checked |
+| 2 | Code and tests written. Response samples follow public test fixtures and projects, not live responses |
+| 3 | Code written, not run on a board |
+| 4 | Code written, main loop tested with a simulated board |
+| 5 | Retries, price expiry, reconnect and watchdog written; not tried on a board |
+| 6 | README has setup steps. The old scripts stay until the new code works on a board |
 
 ## Open items
 
