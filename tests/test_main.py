@@ -23,6 +23,9 @@ class Board:
         self.shown = None
         self.flash = {}
 
+    def status(self):
+        return -1
+
     # flash
     def load(self):
         return dict(self.flash)

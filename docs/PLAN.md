@@ -37,6 +37,7 @@ src/
   formatting.py      price to display digits
   schedule.py        when to fetch, which price is current
   store.py           price list on flash
+  log.py             messages, kept in a small file on flash
   prices.py          the two API clients
   tariff.py          price calculation
 tests/               run on a computer with Python, no board needed

@@ -1,5 +1,6 @@
 """Start-up and main loop. Runs on power-on when copied to the Pico W."""
 
+import log
 from formatting import ERROR, STARTING, format_price, to_segments
 from prices import fetch_prices, to_epoch
 from schedule import PriceSchedule
@@ -32,7 +33,7 @@ class App:
         try:
             self._round()
         except Exception as error:
-            print("unexpected error:", error)
+            log.write("unexpected error", error)
             # Drop the prices and wait before fetching again.
             self.schedule.prices = {}
             self._give_up()
@@ -46,7 +47,7 @@ class App:
         elif self.wlan.isconnected():
             self._update(mono)
         elif mono - self.connect_started >= CONNECT_TIMEOUT:
-            print("Wi-Fi connection failed")
+            log.write(f"Wi-Fi connection failed, status {self.wlan.status()}")
             self._give_up()
         self.display.refresh(to_segments(self._text()))
 
@@ -61,7 +62,7 @@ class App:
             self.wlan.disconnect()
             self.wlan.active(False)
         except Exception as error:
-            print("could not switch Wi-Fi off:", error)
+            log.write(f"could not switch Wi-Fi off: {error}")
 
     def _give_up(self):
         self._disconnect()
@@ -76,7 +77,7 @@ class App:
             self.clock.sync()
             self.synced = True
         except Exception as error:
-            print("clock sync failed:", error)
+            log.write(f"clock sync failed: {error}")
         # Without the time there is no telling which price is current.
         prices = fetch_prices(self.get, self.feed) if self.synced else None
         if prices is None:
@@ -87,7 +88,7 @@ class App:
         self._disconnect()
         if not self.schedule.failures:
             self.store.save(self.schedule.prices)
-        print("got", len(prices), "prices")
+        log.write(f"got {len(prices)} prices")
 
     def _text(self):
         spot = self.schedule.current(self.clock.now() if self.synced else None)
@@ -121,6 +122,9 @@ class BoardClock:
     def now(self):
         return to_epoch(*self.time.gmtime()[:6])
 
+    def utc(self):
+        return "{:04}-{:02}-{:02} {:02}:{:02}:{:02}Z".format(*self.time.gmtime()[:6])
+
     def sync(self):
         import ntptime
 
@@ -131,19 +135,32 @@ def main():
     import network
     import requests
     import wifi_access
-    from machine import WDT
+    from machine import WDT, WDT_RESET, reset_cause
 
     import config
     from display import Display
 
-    wlan = network.WLAN(network.STA_IF)
-    # 8388 ms is the longest the RP2040 watchdog allows.
-    feed = WDT(timeout=8388).feed if getattr(config, "WATCHDOG", True) else lambda: None
-    app = App(
-        config, wifi_access, Display(), wlan, requests.get, BoardClock(), feed, Store()
-    )
-    while True:
-        app.step()
+    clock = BoardClock()
+    log.path = "log.txt"
+    log.stamp = lambda: f"+{clock.mono()}s"  # seconds since start-up
+    # machine.reset() also counts as a watchdog reset on this chip.
+    cause = "the watchdog or a software reset" if reset_cause() == WDT_RESET else "power-on"
+    log.write(f"started by {cause}")
+
+    try:
+        wlan = network.WLAN(network.STA_IF)
+        # 8388 ms is the longest the RP2040 watchdog allows.
+        feed = WDT(timeout=8388).feed if getattr(config, "WATCHDOG", True) else lambda: None
+        app = App(
+            config, wifi_access, Display(), wlan, requests.get, clock, feed, Store()
+        )
+        # The time of day is only known after the clock has been set.
+        log.stamp = lambda: clock.utc() if app.synced else f"+{clock.mono()}s"
+        while True:
+            app.step()
+    except Exception as error:
+        log.write("stopped", error)
+        raise
 
 
 if __name__ == "__main__":

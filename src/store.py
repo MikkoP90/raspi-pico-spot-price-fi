@@ -3,6 +3,7 @@
 import json
 import os
 
+import log
 from prices import MAX_PRICE, MIN_PRICE
 
 
@@ -20,7 +21,7 @@ class Store:
                     if MIN_PRICE <= price <= MAX_PRICE
                 }
         except Exception as error:  # missing or damaged file
-            print("no stored prices:", error)
+            log.write(f"no stored prices: {error}")
             return {}
 
     def save(self, prices):
@@ -31,4 +32,4 @@ class Store:
                 json.dump(list(prices.items()), file)
             os.rename(temporary, self.path)
         except OSError as error:
-            print("could not store prices:", error)
+            log.write(f"could not store prices: {error}")
