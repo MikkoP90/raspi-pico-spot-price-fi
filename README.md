@@ -40,7 +40,8 @@ pytest
    ```
 
 The display shows `----` while starting, then the total price in c/kWh. `Err`
-means there is no current price. To see the log, run `mpremote` and press Ctrl-D.
+means there is no current price. Wi-Fi is on only while the price list is
+downloaded: at start-up and once a day after that. To see the log, run `mpremote` and press Ctrl-D.
 
 When it works, set `WATCHDOG = True` and copy `config.py` again.
 

@@ -1,40 +1,64 @@
-"""Clients for the two price APIs. All prices returned are c/kWh with VAT.
+"""Clients for the two price APIs.
 
-The HTTP function is passed in (requests.get on the board), so this module runs
-on a computer too.
+A price list is a dict: quarter-hour start (seconds since 1970, UTC) -> price in
+c/kWh with VAT. The HTTP function is passed in (requests.get on the board), so
+this module runs on a computer too.
 """
 
-SPOT_HINTA_URL = "https://api.spot-hinta.fi/JustNow"
 PORSSISAHKO_URL = "https://api.porssisahko.net/v2/latest-prices.json"
+SPOT_HINTA_URL = "https://api.spot-hinta.fi/TodayAndDayForward"
 TIMEOUT_S = 5
 # Spot prices outside this range (c/kWh) are taken to be bad data.
 MIN_PRICE = -100
 MAX_PRICE = 600
 
 
-def _check(price):
-    """Return the price as a float, or raise ValueError if it is not believable."""
-    price = float(price)
-    if not MIN_PRICE <= price <= MAX_PRICE:  # also rejects "nan" and "inf"
-        raise ValueError(f"impossible price {price}")
-    return price
+def to_epoch(year, month, day, hour, minute, second):
+    """Seconds since 1970 for a UTC time. Same result on every board."""
+    year -= month <= 2
+    era_year = year % 400
+    day_of_year = (153 * ((month + 9) % 12) + 2) // 5 + day - 1
+    day_of_era = era_year * 365 + era_year // 4 - era_year // 100 + day_of_year
+    days = year // 400 * 146097 + day_of_era - 719468
+    return days * 86400 + hour * 3600 + minute * 60 + second
+
+
+def parse_time(text):
+    """Read "2026-01-31T22:45:00.000Z" or "2026-02-01T00:45:00+02:00"."""
+    seconds = to_epoch(
+        int(text[0:4]),
+        int(text[5:7]),
+        int(text[8:10]),
+        int(text[11:13]),
+        int(text[14:16]),
+        int(text[17:19]),
+    )
+    if text[-6] in "+-":
+        offset = int(text[-5:-3]) * 3600 + int(text[-2:]) * 60
+        seconds -= offset if text[-6] == "+" else -offset
+    return seconds
+
+
+def _price_list(entries):
+    """Build a price list from (timestamp, price) pairs, skipping bad prices."""
+    prices = {}
+    for start, price in entries:
+        price = float(price)
+        if MIN_PRICE <= price <= MAX_PRICE:  # also rejects "nan" and "inf"
+            prices[parse_time(start)] = price
+    if not prices:
+        raise ValueError("no usable prices")
+    return prices
+
+
+def parse_porssisahko(data):
+    """price is in c/kWh."""
+    return _price_list((e["startDate"], e["price"]) for e in data["prices"])
 
 
 def parse_spot_hinta(data):
     """PriceWithTax is in EUR/kWh."""
-    return _check(float(data["PriceWithTax"]) * 100)
-
-
-def parse_porssisahko(data, now):
-    """Return the price for the time now, or None if the list does not have it.
-
-    now is a UTC string like "2026-01-31T22:45:00.000Z". The API's timestamps
-    have the same form, so they can be compared as strings.
-    """
-    for entry in data["prices"]:
-        if entry["startDate"] <= now < entry["endDate"]:
-            return _check(entry["price"])
-    return None
+    return _price_list((e["DateTime"], float(e["PriceWithTax"]) * 100) for e in data)
 
 
 def _get_json(get, url):
@@ -47,22 +71,18 @@ def _get_json(get, url):
         response.close()
 
 
-def fetch_price(get, now, feed=lambda: None):
-    """Try spot-hinta.fi, then porssisahko.net. Return None if both fail.
+def fetch_prices(get, feed=lambda: None):
+    """Try porssisahko.net, then spot-hinta.fi. Return None if both fail.
 
-    now is None when the clock is not set, which rules out porssisahko.net.
     feed is called before each request, to feed the watchdog.
     """
-    feed()
-    try:
-        return parse_spot_hinta(_get_json(get, SPOT_HINTA_URL))
-    except Exception as error:  # any failure means: try the other source
-        print("spot-hinta.fi failed:", error)
-    if now is None:
-        return None
-    feed()
-    try:
-        return parse_porssisahko(_get_json(get, PORSSISAHKO_URL), now)
-    except Exception as error:
-        print("porssisahko.net failed:", error)
+    for url, parse in (
+        (PORSSISAHKO_URL, parse_porssisahko),
+        (SPOT_HINTA_URL, parse_spot_hinta),
+    ):
+        feed()
+        try:
+            return parse(_get_json(get, url))
+        except Exception as error:  # any failure means: try the other source
+            print(url, "failed:", error)
     return None
