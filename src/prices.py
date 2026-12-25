@@ -5,6 +5,8 @@ c/kWh with VAT. The HTTP function is passed in (requests.get on the board), so
 this module runs on a computer too.
 """
 
+import log
+
 PORSSISAHKO_URL = "https://api.porssisahko.net/v2/latest-prices.json"
 SPOT_HINTA_URL = "https://api.spot-hinta.fi/TodayAndDayForward"
 TIMEOUT_S = 5
@@ -84,5 +86,5 @@ def fetch_prices(get, feed=lambda: None):
         try:
             return parse(_get_json(get, url))
         except Exception as error:  # any failure means: try the other source
-            print(url, "failed:", error)
+            log.write(f"{url} failed: {error}")
     return None

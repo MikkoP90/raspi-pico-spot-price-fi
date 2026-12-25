@@ -42,7 +42,18 @@ pytest
 
 The display shows `----` while starting, then the total price in c/kWh. `Err`
 means there is no current price. Wi-Fi is on only while the price list is
-downloaded: at start-up and once a day after that. To see the log, run `mpremote` and press Ctrl-D.
+downloaded: at start-up and once a day after that. 
+
+Errors and fetches are logged to `log.txt` on the board, at most about 4 kB, with
+one older file kept. Times are UTC, or seconds since start-up before the clock is
+set. To read the log:
+
+```sh
+mpremote cat :log.txt
+mpremote cat :log.txt.old
+```
+
+To watch messages live, run `mpremote` and press Ctrl-D.
 
 When it works, set `WATCHDOG = True` and copy `config.py` again.
 
