@@ -58,7 +58,8 @@ Problems to fix, most severe first:
 ```
 src/
   main.py            start-up and main loop
-  config.example.py  template; copy to config.py (git-ignored)
+  config.py          prices and other settings
+  wifi_access.example.py  template; copy to wifi_access.py (git-ignored)
   display.py         8-segment driver
   formatting.py      price to display digits
   prices.py          the two API clients
@@ -150,7 +151,7 @@ expires 15 minutes after it was fetched.
 | 1 | Check both APIs from a normal network and save one real response from each. Record units, VAT, fields, size and usage limits | The price source table above is confirmed or corrected, including how negative prices are taxed |
 | 2 | `tariff.py`, number formatting and response parsing, with tests | Tests pass for normal, negative, zero and 100+ values, using the saved responses |
 | 3 | `display.py` | On the board, all four digits are steady and the decimal point is correct |
-| 4 | `config.py`, `prices.py`, `main.py` | The board shows a total that matches a hand calculation and changes at the quarter hour |
+| 4 | `config.py`, `wifi_access.py`, `prices.py`, `main.py` | The board shows a total that matches a hand calculation and changes at the quarter hour |
 | 5 | Failure handling and watchdog | It recovers without help from a Wi-Fi outage, a blocked primary API and a power cut |
 | 6 | Update the README with setup steps; remove `mp-code-samples` and the two old scripts | A new user can get from a blank Pico W to a working display with the README alone |
 

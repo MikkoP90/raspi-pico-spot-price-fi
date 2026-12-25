@@ -3,9 +3,8 @@ from types import SimpleNamespace
 from formatting import to_segments
 from main import App
 
-CONFIG = SimpleNamespace(
-    WIFI_SSID="net", WIFI_PASSWORD="pw", MARGIN=0.5, TRANSFER_FEE=3.09, ELECTRICITY_TAX=2.917875
-)
+CONFIG = SimpleNamespace(MARGIN=0.5, TRANSFER_FEE=3.09, ELECTRICITY_TAX=2.917875)
+WIFI = SimpleNamespace(WIFI_SSID="net", WIFI_PASSWORD="pw")
 
 
 class Board:
@@ -61,7 +60,7 @@ def run(app, board, seconds):
 
 def test_from_power_on_through_an_outage_and_back():
     board = Board()
-    app = App(CONFIG, board, board, board.get, board, lambda: None)
+    app = App(CONFIG, WIFI, board, board, board.get, board, lambda: None)
 
     run(app, board, 65)
     assert board.shown == to_segments("----")
@@ -83,7 +82,7 @@ def test_from_power_on_through_an_outage_and_back():
 def test_unexpected_error_shows_err_and_the_loop_carries_on():
     board = Board()
     board.connected = True
-    app = App(CONFIG, board, board, board.get, board, lambda: None)
+    app = App(CONFIG, WIFI, board, board, board.get, board, lambda: None)
     fetches = []
 
     def broken_utc():
@@ -108,6 +107,6 @@ def test_failing_wifi_connect_is_not_retried_at_once():
         raise OSError("radio")
 
     board.connect = connect
-    app = App(CONFIG, board, board, board.get, board, lambda: None)
+    app = App(CONFIG, WIFI, board, board, board.get, board, lambda: None)
     run(app, board, 25)
     assert board.connects == 1
