@@ -29,9 +29,10 @@ pytest
 
 1. Put MicroPython for the **Pico W** on the board
    ([instructions](https://projects.raspberrypi.org/en/projects/get-started-pico-w/2)).
-2. Copy `src/config.example.py` to `src/config.py` and fill in your Wi-Fi details
-   and prices. While testing, set `WATCHDOG = False`.
-3. Copy the files to the board and restart it:
+2. Copy `src/wifi_access.example.py` to `src/wifi_access.py` and fill in your
+   Wi-Fi details. Git ignores this file.
+3. Check your prices in `src/config.py`. While testing, set `WATCHDOG = False`.
+4. Copy the files to the board and restart it:
 
    ```sh
    pip install mpremote

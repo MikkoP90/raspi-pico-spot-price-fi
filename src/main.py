@@ -11,9 +11,10 @@ CLOCK_RESYNC = 86400
 
 
 class App:
-    def __init__(self, config, display, wlan, get, clock, feed):
+    def __init__(self, config, wifi, display, wlan, get, clock, feed):
         """clock has mono(), wall(), utc() and sync(). See BoardClock."""
         self.config = config
+        self.wifi = wifi
         self.display = display
         self.wlan = wlan
         self.get = get
@@ -51,7 +52,7 @@ class App:
     def _connect(self, mono):
         if mono >= self.next_connect:
             self.next_connect = mono + WIFI_RETRY  # first, in case connect fails
-            self.wlan.connect(self.config.WIFI_SSID, self.config.WIFI_PASSWORD)
+            self.wlan.connect(self.wifi.WIFI_SSID, self.wifi.WIFI_PASSWORD)
 
     def _sync(self, mono):
         self.display.blank()
@@ -116,18 +117,19 @@ class BoardClock:
 
 
 def main():
-    import config
     import network
     import requests
+    import wifi_access
     from machine import WDT
 
+    import config
     from display import Display
 
     wlan = network.WLAN(network.STA_IF)
     wlan.active(True)
     # 8388 ms is the longest the RP2040 watchdog allows.
     feed = WDT(timeout=8388).feed if getattr(config, "WATCHDOG", True) else lambda: None
-    app = App(config, Display(), wlan, requests.get, BoardClock(), feed)
+    app = App(config, wifi_access, Display(), wlan, requests.get, BoardClock(), feed)
     while True:
         app.step()
 
