@@ -2,10 +2,6 @@
 pythonpath = ["src"]
 testpaths = ["tests"]
 
-[tool.ruff]
-# The original scripts are removed in milestone 6 of docs/PLAN.md.
-extend-exclude = ["Pico-8SEG-LED.py", "spot-app-public.py"]
-
 [tool.ruff.lint]
 # The device must keep running whatever goes wrong, so catching Exception is intended.
 extend-ignore = ["BLE001"]

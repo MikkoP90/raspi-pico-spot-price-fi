@@ -1,6 +1,7 @@
 # Project plan: spot price display on Pico W
 
-Status: proposed, 25 December 2026. See the state of each milestone below.
+Status, 25 December 2026: the code is written and tested on a computer, but has
+not run on a board.
 
 ## Goal
 
@@ -21,35 +22,6 @@ right now, and keeps doing so unattended from power-on.
 
 Out of scope for now: upcoming prices, cheapest-hour hints, relay control, a web
 settings page.
-
-## Where the code stands
-
-From reading the code. None of it has been run on hardware for this plan.
-
-| File | Role |
-|---|---|
-| `spot-app-public.py` | Main app: Wi-Fi, fetch, price calculation, display |
-| `Pico-8SEG-LED.py` | Display demo that scrolls "HELLO" |
-| `mp-code-samples` | Early drafts; not valid Python (indentation is lost) |
-
-Problems to fix, most severe first:
-
-1. **The app cannot run.** It imports `datetime` and calls `datetime.strptime`.
-   The [micropython-lib `datetime`](https://github.com/micropython/micropython-lib/blob/master/python-stdlib/datetime/datetime.py)
-   module has no `strptime`.
-2. **The total is wrong.** porssisahko.net v1 appears to return c/kWh with VAT
-   included. The code multiplies that by 1.24 again and adds fees in EUR/kWh.
-   The margin listed in the README is left out.
-3. **The price never updates.** It is fetched and calculated once at start-up.
-4. **The clock is never set**, so picking the current entry by time is
-   unreliable without a computer attached.
-5. **Only one digit stays lit most of the time.** The display is multiplexed,
-   but the main loop sleeps for a second between refresh bursts.
-6. **Some values display badly or not at all.** The decimal point takes a whole
-   digit, and a string shorter than 4 characters (such as `0.1`) shows nothing.
-7. **It does not start on power-on**, as there is no `main.py`.
-8. **Wi-Fi credentials are written into the source file**, so they are easy to
-   commit by accident.
 
 ## Design
 
@@ -81,8 +53,6 @@ total = spot_incl_vat + margin + transfer_fee + electricity_tax     (all c/kWh)
 | `margin` | 0.5 | VAT included |
 | `transfer_fee` | 3.09 | VAT included, flat rate |
 | `electricity_tax` | 2.917875 | 2.325 before VAT, 25.5 % VAT, from 1 April 2026 ([Caruna](https://caruna.fi/en/news/strategic-stockpile-fee-included-electricity-tax-will-increase-1-april-2026)) |
-
-The README's tax value, 2.79372 c/kWh, is an older rate with 24 % VAT.
 
 ### Price sources
 
@@ -144,29 +114,15 @@ A price is valid only for its own quarter hour. After that, if no new one has
 arrived, show `Err` rather than an old number. Without a set clock, a price
 expires 15 minutes after it was fetched.
 
-## Milestones
+## Left to do
 
-| # | Work | Done when |
-|---|---|---|
-| 1 | Check both APIs from a normal network and save one real response from each. Record units, VAT, fields, size and usage limits | The price source table above is confirmed or corrected, including how negative prices are taxed |
-| 2 | `tariff.py`, number formatting and response parsing, with tests | Tests pass for normal, negative, zero and 100+ values, using the saved responses |
-| 3 | `display.py` | On the board, all four digits are steady and the decimal point is correct |
-| 4 | `config.py`, `wifi_access.py`, `prices.py`, `main.py` | The board shows a total that matches a hand calculation and changes at the quarter hour |
-| 5 | Failure handling and watchdog | It recovers without help from a Wi-Fi outage, a blocked primary API and a power cut |
-| 6 | Update the README with setup steps; remove `mp-code-samples` and the two old scripts | A new user can get from a blank Pico W to a working display with the README alone |
+All of this needs the physical board:
 
-Milestones 3 to 5 need the physical board.
-
-### State
-
-| # | State |
-|---|---|
-| 1 | Done, except negative prices and usage limits (see open items) |
-| 2 | Done |
-| 3 | Code written, not run on a board |
-| 4 | Code written, main loop tested with a simulated board |
-| 5 | Retries, price expiry, reconnect and watchdog written; not tried on a board |
-| 6 | README has setup steps. The old scripts stay until the new code works on a board |
+- All four digits are steady and the decimal point is in the right place.
+- The total matches a hand calculation and changes at the quarter hour.
+- It recovers without help from a Wi-Fi outage, a blocked primary API and a power
+  cut.
+- Slow requests do not trigger the watchdog.
 
 ## Open items
 
