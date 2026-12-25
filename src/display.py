@@ -18,6 +18,7 @@ class Display:
         self.spi = SPI(
             1, 10_000_000, polarity=0, phase=0, sck=Pin(_SCK), mosi=Pin(_MOSI), miso=None
         )
+        self.blank()  # the registers hold random data at power-on
 
     def _write(self, digit, segments):
         self.spi.write(bytes((digit, segments)))

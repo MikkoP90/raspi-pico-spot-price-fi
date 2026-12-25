@@ -13,6 +13,7 @@ yet run on a board**. See [docs/PLAN.md](docs/PLAN.md).
 | `src/` | Code for the Pico W |
 | `tests/` | Tests that run on a computer |
 | `docs/PLAN.md` | Decisions, design and open items |
+| `docs/display.md` | Display wiring and how to drive it |
 
 ## Development
 
@@ -47,8 +48,9 @@ When it works, set `WATCHDOG = True` and copy `config.py` again.
 
 ## Hardware
 
-Set up the MicroPython base image as described in the "Pico Quick Start" section
-of the [Waveshare Pico-8SEG-LED wiki](https://www.waveshare.com/wiki/Pico-8SEG-LED).
+Raspberry Pi Pico W with a Waveshare Pico-8SEG-LED. See
+[docs/display.md](docs/display.md) for wiring and links to the full
+documentation.
 
 ## License
 
