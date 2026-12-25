@@ -90,12 +90,15 @@ The README's tax value, 2.79372 c/kWh, is an older rate with 24 % VAT.
 | Request | `GET https://api.spot-hinta.fi/JustNow` | `GET https://api.porssisahko.net/v2/latest-prices.json` |
 | Returns | The current price | A list of 15-minute prices |
 | Field | `PriceWithTax` | `price`, `startDate`, `endDate` (UTC) |
-| Assumed unit | EUR/kWh, so multiply by 100 | c/kWh |
+| Unit | EUR/kWh, so multiply by 100 | c/kWh |
+| VAT | Included (25.5 %) | Included |
+| Response size | Under 200 bytes | About 18 kB, 192 entries |
 | Needs a correct clock | No | Yes |
 
-**These details are not verified against a live response.** Both hosts were
-blocked where this plan was written, and they come from search results, mostly
-third-party projects. Milestone 1 checks them.
+Checked against live responses on 25 December 2026, saved in `tests/fixtures/`.
+Both gave the same price for the same quarter hour. `/JustNow` returns the
+15-minute price for Finland without parameters. The porssisahko.net `endDate` is
+the last millisecond of the quarter hour.
 
 To pick the fallback entry, format the current UTC time the same way as the API
 does and compare strings: `startDate <= now < endDate`. No date parsing is
@@ -152,8 +155,8 @@ Milestones 3 to 5 need the physical board.
 
 | # | State |
 |---|---|
-| 1 | Not done: no live response has been checked |
-| 2 | Code and tests written. Response samples follow public test fixtures and projects, not live responses |
+| 1 | Done, except negative prices and usage limits (see open items) |
+| 2 | Done |
 | 3 | Code written, not run on a board |
 | 4 | Code written, main loop tested with a simulated board |
 | 5 | Retries, price expiry, reconnect and watchdog written; not tried on a board |
@@ -161,11 +164,7 @@ Milestones 3 to 5 need the physical board.
 
 ## Open items
 
-No decisions are waiting. What remains is to check these against live API
-responses (milestone 1):
+No decisions are waiting. Still unknown:
 
-- The units, VAT treatment and field names of both APIs.
-- How negative prices are taxed.
-- That spot-hinta.fi `/JustNow` returns the 15-minute price for Finland by
-  default, or which parameters ask for it.
-- The usage limits of both services.
+- How negative prices are taxed. The responses checked had none.
+- The usage limits of the two services. Their documentation was not read.

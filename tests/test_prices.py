@@ -1,8 +1,19 @@
+import json
+from pathlib import Path
+
 import pytest
 
-from prices import PORSSISAHKO_URL, SPOT_HINTA_URL, fetch_price, parse_porssisahko
+from prices import (
+    PORSSISAHKO_URL,
+    SPOT_HINTA_URL,
+    fetch_price,
+    parse_porssisahko,
+    parse_spot_hinta,
+)
 
-# Sample data in the shape used by public test fixtures, not live responses.
+FIXTURES = Path(__file__).parent / "fixtures"
+
+# Made-up values in the same shape as the live responses in fixtures/.
 SPOT_HINTA = {
     "Rank": 3,
     "DateTime": "2026-10-12T00:30:00+03:00",
@@ -78,3 +89,15 @@ def test_no_fallback_without_a_clock():
 def test_both_sources_down():
     responses = {SPOT_HINTA_URL: OSError(), PORSSISAHKO_URL: OSError()}
     assert fetch_price(getter(responses, []), "2026-01-01T10:20:00.000Z") is None
+
+
+@pytest.mark.parametrize(
+    "now",
+    ["2026-12-25T20:30:00.000Z", "2026-12-25T20:44:59.000Z"],
+)
+def test_live_responses_agree(now):
+    """Saved on 25 December 2026 during the quarter hour starting 20:30 UTC."""
+    spot = json.loads((FIXTURES / "spot_hinta_just_now.json").read_text())
+    latest = json.loads((FIXTURES / "porssisahko_latest.json").read_text())
+    assert parse_spot_hinta(spot) == pytest.approx(2.379)
+    assert parse_porssisahko(latest, now) == pytest.approx(2.379)
