@@ -57,12 +57,12 @@ Only one digit can be driven at a time, so the four are lit in turn, fast enough
 to look steady. `src/display.py` gives each 2 ms. Segment codes are in
 `src/formatting.py`.
 
-## Unresolved: is there a clock on the board?
+## No battery-backed clock
 
-The wiki's feature list says the module has an onboard **DS3231 real-time clock
-with a backup battery holder**. The schematic linked from the same page shows no
-clock, battery or I2C wiring, and the demo code does not use one. Look for a
-battery holder on your board. The code assumes there is no clock.
+The wiki's feature list mentions an onboard DS3231 real-time clock with a backup
+battery holder. The schematic shows no such clock, and the board used for this
+project has no battery. The code therefore gets the time from the network, and
+needs Wi-Fi after a power cut.
 
 ## Full documentation
 
