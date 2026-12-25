@@ -59,13 +59,14 @@ Problems to fix, most severe first:
 src/
   main.py            start-up and main loop
   config.example.py  template; copy to config.py (git-ignored)
-  display.py         8-segment driver and number formatting
+  display.py         8-segment driver
+  formatting.py      price to display digits
   prices.py          the two API clients
   tariff.py          price calculation
 tests/               run on a computer with Python, no board needed
 ```
 
-`tariff.py` and the formatting and parsing functions do not touch hardware, so
+`tariff.py`, `formatting.py` and the parsing functions do not touch hardware, so
 they can be tested on a computer.
 
 ### Price calculation
@@ -122,6 +123,8 @@ at most, so timeouts and the Wi-Fi wait must fit within that or feed it.
 | 0 to 99.99 | `12.34` |
 | -9.99 to below 0 | `-1.23` |
 | Below -9.99, or 100 and above | One decimal: `-12.3`, `123.4` |
+| Does not fit with one decimal | No decimals: `1000`, `-100` |
+| Does not fit at all (10000 or -1000 and beyond) | `Err ` |
 | Starting up | `----` |
 | No valid price | `Err ` |
 
