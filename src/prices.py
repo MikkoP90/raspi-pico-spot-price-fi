@@ -7,11 +7,22 @@ on a computer too.
 SPOT_HINTA_URL = "https://api.spot-hinta.fi/JustNow"
 PORSSISAHKO_URL = "https://api.porssisahko.net/v2/latest-prices.json"
 TIMEOUT_S = 5
+# Spot prices outside this range (c/kWh) are taken to be bad data.
+MIN_PRICE = -100
+MAX_PRICE = 600
+
+
+def _check(price):
+    """Return the price as a float, or raise ValueError if it is not believable."""
+    price = float(price)
+    if not MIN_PRICE <= price <= MAX_PRICE:  # also rejects "nan" and "inf"
+        raise ValueError(f"impossible price {price}")
+    return price
 
 
 def parse_spot_hinta(data):
     """PriceWithTax is in EUR/kWh."""
-    return float(data["PriceWithTax"]) * 100
+    return _check(float(data["PriceWithTax"]) * 100)
 
 
 def parse_porssisahko(data, now):
@@ -22,7 +33,7 @@ def parse_porssisahko(data, now):
     """
     for entry in data["prices"]:
         if entry["startDate"] <= now < entry["endDate"]:
-            return float(entry["price"])
+            return _check(entry["price"])
     return None
 
 

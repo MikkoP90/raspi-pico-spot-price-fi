@@ -78,3 +78,36 @@ def test_from_power_on_through_an_outage_and_back():
     board.online = True
     run(app, board, 400)
     assert board.shown == to_segments("11.51")
+
+
+def test_unexpected_error_shows_err_and_the_loop_carries_on():
+    board = Board()
+    board.connected = True
+    app = App(CONFIG, board, board, board.get, board, lambda: None)
+    fetches = []
+
+    def broken_utc():
+        fetches.append(board.now)
+        raise RuntimeError("broken")
+
+    working_utc, board.utc = board.utc, broken_utc
+    run(app, board, 50)
+    assert board.shown == to_segments("Err ")
+    assert len(fetches) == 1  # it waits before trying again
+
+    board.utc = working_utc
+    run(app, board, 30)
+    assert board.shown == to_segments("11.51")
+
+
+def test_failing_wifi_connect_is_not_retried_at_once():
+    board = Board()
+
+    def connect(ssid, password):
+        board.connects += 1
+        raise OSError("radio")
+
+    board.connect = connect
+    app = App(CONFIG, board, board, board.get, board, lambda: None)
+    run(app, board, 25)
+    assert board.connects == 1

@@ -26,8 +26,19 @@ class App:
         self.tried = False
 
     def step(self):
-        """One round of the main loop."""
+        """One round of the main loop. An unexpected error does not stop it."""
         self.feed()
+        try:
+            self._round()
+        except Exception as error:
+            print("unexpected error:", error)
+            # Drop the price and wait before fetching again.
+            self.schedule.price = None
+            self.schedule.failed(self.clock.mono())
+            self.tried = True
+            self.display.refresh(to_segments(ERROR))
+
+    def _round(self):
         mono = self.clock.mono()
         if not self.wlan.isconnected():
             self._connect(mono)
@@ -39,8 +50,8 @@ class App:
 
     def _connect(self, mono):
         if mono >= self.next_connect:
+            self.next_connect = mono + WIFI_RETRY  # first, in case connect fails
             self.wlan.connect(self.config.WIFI_SSID, self.config.WIFI_PASSWORD)
-            self.next_connect = mono + WIFI_RETRY
 
     def _sync(self, mono):
         self.display.blank()

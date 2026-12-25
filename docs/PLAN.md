@@ -115,6 +115,11 @@ needed.
    so that one digit does not stay lit.
 5. Reconnect Wi-Fi if it drops.
 
+A price outside -100 to 600 c/kWh, or one that is not a number, counts as a
+failed request. An unexpected error shows `Err` and the loop carries on.
+HTTPS certificates are not checked; revisit that before the price controls
+anything.
+
 A request blocks the loop, so each one needs a timeout. A hardware watchdog
 restarts the board if the loop hangs. The RP2040 watchdog allows about 8 seconds
 at most, so timeouts and the Wi-Fi wait must fit within that or feed it.

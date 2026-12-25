@@ -101,3 +101,19 @@ def test_live_responses_agree(now):
     latest = json.loads((FIXTURES / "porssisahko_latest.json").read_text())
     assert parse_spot_hinta(spot) == pytest.approx(2.379)
     assert parse_porssisahko(latest, now) == pytest.approx(2.379)
+
+
+@pytest.mark.parametrize("bad", ["nan", "inf", "-inf", float("nan"), 1e400, 6.01, -1.01, None])
+def test_impossible_primary_price_uses_the_fallback(bad):
+    responses = {
+        SPOT_HINTA_URL: Response({"PriceWithTax": bad}),
+        PORSSISAHKO_URL: Response(PORSSISAHKO),
+    }
+    assert fetch_price(getter(responses, []), "2026-01-01T10:20:00.000Z") == 2.5
+
+
+@pytest.mark.parametrize("bad", ["nan", "inf", 601, -101])
+def test_impossible_fallback_price_is_rejected(bad):
+    entry = dict(PORSSISAHKO["prices"][0], price=bad)
+    responses = {SPOT_HINTA_URL: OSError(), PORSSISAHKO_URL: Response({"prices": [entry]})}
+    assert fetch_price(getter(responses, []), "2026-01-01T10:20:00.000Z") is None
