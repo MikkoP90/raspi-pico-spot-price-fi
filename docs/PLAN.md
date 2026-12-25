@@ -14,7 +14,8 @@ right now, and keeps doing so unattended from power-on.
 |---|---|
 | Value shown | Total in c/kWh: spot + retailer margin + transfer fee + electricity tax, VAT included |
 | Price resolution | 15 minutes |
-| Price source | Two APIs: spot-hinta.fi as primary, porssisahko.net as fallback |
+| Fetching | The price list once a day; Wi-Fi off in between |
+| Price source | Two APIs: porssisahko.net as primary, spot-hinta.fi as fallback |
 | Scope | A reliable display only |
 | Retailer margin | 0.5 c/kWh, VAT included |
 | Transfer fee | 3.09 c/kWh, VAT included, same price all day and all year |
@@ -56,44 +57,38 @@ total = spot_incl_vat + margin + transfer_fee + electricity_tax     (all c/kWh)
 
 ### Price sources
 
-| | Primary: spot-hinta.fi | Fallback: porssisahko.net |
+| | Primary: porssisahko.net | Fallback: spot-hinta.fi |
 |---|---|---|
-| Request | `GET https://api.spot-hinta.fi/JustNow` | `GET https://api.porssisahko.net/v2/latest-prices.json` |
-| Returns | The current price | A list of 15-minute prices |
-| Field | `PriceWithTax` | `price`, `startDate`, `endDate` (UTC) |
-| Unit | EUR/kWh, so multiply by 100 | c/kWh |
-| VAT | Included (25.5 %) | Included |
-| Response size | Under 200 bytes | About 18 kB, 192 entries |
-| Needs a correct clock | No | Yes |
+| Request | `GET https://api.porssisahko.net/v2/latest-prices.json` | `GET https://api.spot-hinta.fi/TodayAndDayForward` |
+| Start time | `startDate`, UTC | `DateTime`, Finnish time with offset |
+| Price | `price`, c/kWh | `PriceWithTax`, EUR/kWh |
+| VAT | Included | Included |
+| Response size | About 18 kB, 192 entries | About 25 kB, 192 entries |
 
 Checked against live responses on 25 December 2026, saved in `tests/fixtures/`.
-Both gave the same price for the same quarter hour. `/JustNow` returns the
-15-minute price for Finland without parameters. The porssisahko.net `endDate` is
-the last millisecond of the quarter hour.
-
-To pick the fallback entry, format the current UTC time the same way as the API
-does and compare strings: `startDate <= now < endDate`. No date parsing is
-needed.
+Both cover up to the end of the next day, once its prices are published.
 
 ### Main loop
 
-1. Connect to Wi-Fi. Set the clock with `ntptime`, and retry later if it fails.
-2. Fetch at start-up and just after each quarter hour. Without a set clock,
-   fetch every 5 minutes.
-3. Try the primary source, then the fallback. After a failure, retry at
-   increasing intervals, at least 1 minute apart.
-4. Refresh the display continuously between fetches. Blank it during a request,
-   so that one digit does not stay lit.
-5. Reconnect Wi-Fi if it drops.
+1. At start-up, connect to Wi-Fi, set the clock with `ntptime`, download the
+   price list and switch Wi-Fi off.
+2. Each quarter hour, show the entry that matches the clock. No network is needed.
+3. Fetch again daily at 13:00 UTC (15:00 Finnish winter time, 16:00 summer),
+   setting the clock at the same time. If tomorrow's prices are not there yet,
+   try hourly.
+4. If connecting or fetching fails, switch Wi-Fi off and retry after 1, 2, 4 and
+   so on minutes, up to an hour. The stored list stays in use.
 
-A price outside -100 to 600 c/kWh, or one that is not a number, counts as a
-failed request. An unexpected error shows `Err` and the loop carries on.
-HTTPS certificates are not checked; revisit that before the price controls
-anything.
+The list is kept in memory only. After a power cut the device needs Wi-Fi again,
+which it needs for the time anyway.
 
 A request blocks the loop, so each one needs a timeout. A hardware watchdog
 restarts the board if the loop hangs. The RP2040 watchdog allows about 8 seconds
-at most, so timeouts and the Wi-Fi wait must fit within that or feed it.
+at most, so requests must fit within that.
+
+A price outside -100 to 600 c/kWh, or one that is not a number, is left out of
+the list. An unexpected error shows `Err` and the loop carries on. HTTPS
+certificates are not checked; revisit that before the price controls anything.
 
 ### Display
 
@@ -110,9 +105,8 @@ at most, so timeouts and the Wi-Fi wait must fit within that or feed it.
 The decimal point is lit on the digit before it (segment bit `0x80`), not given
 a digit of its own.
 
-A price is valid only for its own quarter hour. After that, if no new one has
-arrived, show `Err` rather than an old number. Without a set clock, a price
-expires 15 minutes after it was fetched.
+A price is shown only during its own quarter hour. If the list has no entry for
+the current one, or the clock is not set, show `Err` rather than an old number.
 
 ## Left to do
 
@@ -122,7 +116,9 @@ All of this needs the physical board:
 - The total matches a hand calculation and changes at the quarter hour.
 - It recovers without help from a Wi-Fi outage, a blocked primary API and a power
   cut.
-- Slow requests do not trigger the watchdog.
+- Wi-Fi goes off after a fetch and comes back the next day.
+- Downloading and reading the price list fits within the watchdog's 8 seconds and
+  the board's memory.
 
 ## Open items
 
