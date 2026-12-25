@@ -2,7 +2,7 @@
 
 The first byte sent ends up in the digit select register (a low bit selects a
 digit), the second in the segment register. A rising edge on RCLK copies both to
-the outputs. This wiring is taken from the Waveshare demo, not checked on a board.
+the outputs. This wiring follows Waveshare's schematic (docs/display.md); not checked on a board.
 """
 
 import importlib
