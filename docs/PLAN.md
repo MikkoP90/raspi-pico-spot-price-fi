@@ -1,6 +1,6 @@
 # Project plan: spot price display on Pico W
 
-Status: proposed, 25 December 2026. Nothing in this plan is implemented yet.
+Status: proposed, 25 December 2026. Only the repository skeleton and the price calculation are in place.
 
 ## Goal
 
